@@ -168,7 +168,7 @@
       <label for="songsIn">Songs, one per line: Title - Artist</label>
       <textarea id="songsIn" spellcheck="false"></textarea>
       <div class="muted" id="songCount"></div>
-      <label for="plIn">Playlist link (optional, only you see it)</label>
+      <label for="plIn">Playlist link (only you see it)</label>
       <input id="plIn" type="text" placeholder="https://youtube.com/playlist?list=...">
       <button class="btn gold" id="createBtn">Create game</button>
       <button class="btn ghost" id="backHome">Back</button>
@@ -549,7 +549,11 @@
   $('goHost').addEventListener('click', async () => {
     show('vSetup');
     if (!$('songsIn').value) {
-      try { const d = await api('/api/defaults'); $('songsIn').value = d.songs.map((s) => s.title + (s.artist ? ' - ' + s.artist : '')).join('\n'); } catch (e) {}
+      try {
+        const d = await api('/api/defaults');
+        $('songsIn').value = d.songs.map((s) => s.title + (s.artist ? ' - ' + s.artist : '')).join('\n');
+        if (!$('plIn').value && d.playlistUrl) $('plIn').value = d.playlistUrl;
+      } catch (e) {}
       updateSongCount();
     }
   });

@@ -21,6 +21,8 @@ const CORNERS = [0, 2, 6, 8];
 const PRIZES = ['line', 'corners', 'full'];
 
 const DEFAULT_SONGS = JSON.parse(fs.readFileSync(path.join(ROOT, 'songs.json'), 'utf8'));
+// Default playlist link shown on the host setup screen (the host can change or clear it).
+const PLAYLIST_URL = process.env.PLAYLIST_URL || 'https://www.youtube.com/playlist?list=PLY-QXALxMOcE';
 const FORTUNES = JSON.parse(fs.readFileSync(path.join(ROOT, 'fortunes.json'), 'utf8'));
 
 /** @type {Map<string, any>} */
@@ -212,7 +214,7 @@ async function handle(req, res) {
     });
   }
   if (req.method === 'GET' && p === '/healthz') return send(res, 200, { ok: true, app: 'bingobeats', games: games.size }, { 'Access-Control-Allow-Origin': '*' });
-  if (req.method === 'GET' && p === '/api/defaults') return send(res, 200, { songs: DEFAULT_SONGS, publicUrl: PUBLIC_URL });
+  if (req.method === 'GET' && p === '/api/defaults') return send(res, 200, { songs: DEFAULT_SONGS, publicUrl: PUBLIC_URL, playlistUrl: PLAYLIST_URL });
 
   // create a game
   if (req.method === 'POST' && p === '/api/games') {
