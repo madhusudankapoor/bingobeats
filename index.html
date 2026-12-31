@@ -64,7 +64,7 @@
   .sq {
     position: relative; aspect-ratio: 1 / 0.92; border: 2px solid var(--ink); border-radius: 14px; background: #fff;
     display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-    padding: 8px 6px; cursor: pointer; min-width: 0; color: var(--ink); font: inherit; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+    padding: 14px 6px 10px; cursor: pointer; min-width: 0; color: var(--ink); font: inherit; user-select: none; -webkit-user-select: none; touch-action: manipulation;
     transition: transform .08s ease, background .15s ease;
   }
   .sq:active { transform: scale(.97); }
@@ -73,7 +73,7 @@
   .sq.on { background: var(--gold); border-color: var(--ink); }
   .sq.on i { color: #4a3b06; }
   .sq.on::after {
-    content: "\2605"; position: absolute; top: 3px; right: 7px; font-size: 18px; color: var(--ink);
+    content: "\2605"; position: absolute; top: 2px; right: 6px; font-size: 13px; color: var(--ink);
   }
   .sq.win { box-shadow: 0 0 0 4px var(--green) inset; }
   .fortune { background: var(--cream); border: 2px solid var(--gold-d); border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; margin-top: 12px; }
@@ -91,6 +91,11 @@
   .w:last-child { border-bottom: 0; }
   .tag { font-size: 10px; font-weight: 900; letter-spacing: .1em; padding: 4px 8px; border-radius: 999px; background: var(--ink); color: var(--gold); white-space: nowrap; }
   .tag.full { background: var(--gold); color: var(--ink); }
+  .tag.corners { background: #fff; color: var(--ink); box-shadow: 0 0 0 2px var(--ink) inset; }
+  .claims { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .claims .btn { padding: 13px 4px; font-size: clamp(12px, 3.4vw, 15px); }
+  .sq.corner::before { content: ""; position: absolute; left: 6px; bottom: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold-d); opacity: .55; }
+  .sq.on.corner::before { background: var(--ink); opacity: .8; }
   .tag.ok { background: var(--green); color: #fff; }
 
   /* host */
@@ -108,7 +113,7 @@
   .song.played { background: var(--gold); border-color: var(--ink); }
   .song.played .chk { border-style: solid; background: var(--ink); color: var(--gold); }
   .song.played .s i { color: #4a3b06; }
-  .pl { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .pl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
   .pl:last-child { border-bottom: 0; }
   .pl .nm { flex: 1; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pl .x { border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; padding: 2px 6px; }
@@ -220,10 +225,11 @@
       <div class="badge"><small>PARTY CODE</small><span id="pCode">----</span></div>
     </div>
     <div class="card" style="padding:14px">
-      <div class="muted" style="text-align:center">Tap a song when you hear it. 3 in a row is a BINGO.</div>
+      <div class="muted" style="text-align:center">Tap a song when you hear it. Prizes: a line of 3, all 4 corners (dots), full house.</div>
       <div class="grid" id="pGrid"></div>
-      <div class="row">
-        <button class="btn gold" id="claimLine" disabled>BINGO!</button>
+      <div class="claims">
+        <button class="btn gold" id="claimLine" disabled>LINE!</button>
+        <button class="btn gold" id="claimCorners" disabled>CORNERS!</button>
         <button class="btn" id="claimFull" disabled>FULL HOUSE!</button>
       </div>
       <div class="fortune">
@@ -253,6 +259,8 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const CORNERS = [0, 2, 6, 8];
+  const PRIZE = { line: 'LINE', corners: 'CORNERS', full: 'FULL HOUSE' };
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem('bb:' + k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem('bb:' + k, JSON.stringify(v)); } catch (e) {} },
@@ -308,7 +316,7 @@
     if (!winners.length) { box.appendChild(el('div', 'muted', emptyText)); return; }
     winners.forEach((w, i) => {
       const row = el('div', 'w');
-      row.appendChild(el('span', 'tag' + (w.type === 'full' ? ' full' : ''), w.type === 'full' ? 'FULL HOUSE' : 'LINE'));
+      row.appendChild(el('span', 'tag' + (w.type === 'line' ? '' : ' ' + w.type), PRIZE[w.type] || 'LINE'));
       const nm = el('b', null, w.name); nm.style.flex = '1'; row.appendChild(nm);
       row.appendChild(el('span', 'muted', 'after song ' + w.songNo + ' \u00b7 lucky ' + w.lucky));
       box.appendChild(row);
@@ -319,7 +327,7 @@
     if (st.round !== S.round) { S.round = st.round; S.seenWinners = st.winners.length; return; }
     if (st.winners.length > S.seenWinners) {
       const w = st.winners[st.winners.length - 1];
-      toast('\uD83C\uDF89 ' + w.name + (w.type === 'full' ? ' got a FULL HOUSE!' : ' got a BINGO!'));
+      toast('\uD83C\uDF89 ' + w.name + ({ line: ' got a LINE!', corners: ' got 4 CORNERS!', full: ' got a FULL HOUSE!' }[w.type] || ' won!'));
       confetti();
     }
     S.seenWinners = st.winners.length;
@@ -377,7 +385,7 @@
     if (grid.dataset.key !== key) {
       grid.textContent = ''; grid.dataset.key = key;
       me.card.forEach((s, i) => {
-        const b = el('button', 'sq'); b.type = 'button'; b.dataset.i = i;
+        const b = el('button', 'sq' + (CORNERS.includes(i) ? ' corner' : '')); b.type = 'button'; b.dataset.i = i;
         b.appendChild(el('b', null, s.title)); if (s.artist) b.appendChild(el('i', null, s.artist));
         b.addEventListener('click', () => toggleMark(i));
         grid.appendChild(b);
@@ -386,11 +394,14 @@
     const marks = S.localMarks && S.localMarksAt > Date.now() - 2500 ? S.localMarks : me.marks;
     [...grid.children].forEach((b, i) => { b.classList.toggle('on', !!marks[i]); b.setAttribute('aria-pressed', marks[i] ? 'true' : 'false'); });
     const hasLine = LINES.some((l) => l.every((i) => marks[i]));
+    const hasCorners = CORNERS.every((i) => marks[i]);
     const hasFull = marks.every(Boolean);
     $('claimLine').disabled = !hasLine || me.wonLine;
-    $('claimLine').textContent = me.wonLine ? 'BINGO claimed \u2713' : 'BINGO!';
+    $('claimLine').textContent = me.wonLine ? '\u2713 LINE' : 'LINE!';
+    $('claimCorners').disabled = !hasCorners || me.wonCorners;
+    $('claimCorners').textContent = me.wonCorners ? '\u2713 CORNERS' : 'CORNERS!';
     $('claimFull').disabled = !hasFull || me.wonFull;
-    $('claimFull').textContent = me.wonFull ? 'FULL HOUSE claimed \u2713' : 'FULL HOUSE!';
+    $('claimFull').textContent = me.wonFull ? '\u2713 FULL HOUSE' : 'FULL HOUSE!';
     renderWinners($('pWinners'), st.winners, 'No winner yet. It could be you.');
   }
 
@@ -407,7 +418,7 @@
   async function claim(type) {
     try {
       const r = await api('/api/games/' + S.code + '/claim', { playerId: S.playerId, type });
-      if (r.ok) { if (!r.already) { confetti(); toast(type === 'full' ? 'FULL HOUSE! You did it!' : 'BINGO! You got a line!'); } poll(); }
+      if (r.ok) { if (!r.already) { confetti(); toast({ line: 'LINE! You got 3 in a row!', corners: 'CORNERS! All 4 are yours!', full: 'FULL HOUSE! You did it!' }[type]); } poll(); }
       else toast(r.message, true);
     } catch (e) { toast(e.message, true); }
   }
@@ -463,9 +474,11 @@
     st.players.forEach((p) => {
       const row = el('div', 'pl');
       row.appendChild(el('span', 'nm', p.name));
+      if (p.wonLine) row.appendChild(el('span', 'tag ok', 'LINE'));
+      else if (p.lineReady) row.appendChild(el('span', 'tag', 'HAS LINE'));
+      if (p.wonCorners) row.appendChild(el('span', 'tag ok', 'CORNERS'));
+      else if (p.cornersReady) row.appendChild(el('span', 'tag', 'HAS CORNERS'));
       if (p.wonFull) row.appendChild(el('span', 'tag full', 'FULL HOUSE'));
-      else if (p.wonLine) row.appendChild(el('span', 'tag ok', 'LINE WON'));
-      else if (p.lineReady) row.appendChild(el('span', 'tag', 'HAS A LINE'));
       row.appendChild(el('span', 'muted', p.hits + '/9 played \u00b7 lucky ' + p.lucky));
       const x = el('button', 'x', '\u2715'); x.type = 'button'; x.title = 'Remove player'; x.setAttribute('aria-label', 'Remove ' + p.name);
       x.addEventListener('click', async () => { if (x.dataset.sure) { await api('/api/games/' + S.code + '/kick', { hostKey: S.hostKey, name: p.name }); poll(); } else { x.dataset.sure = '1'; x.textContent = 'Remove?'; } });
@@ -527,6 +540,7 @@
     finally { $('createBtn').disabled = false; }
   });
   $('claimLine').addEventListener('click', () => claim('line'));
+  $('claimCorners').addEventListener('click', () => claim('corners'));
   $('claimFull').addEventListener('click', () => claim('full'));
   $('copyLink').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('hLink').textContent); toast('Link copied'); } catch (e) { toast('Copy the link shown above', true); }

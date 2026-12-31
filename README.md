@@ -10,7 +10,7 @@ BingoBeats is a music bingo party game. The host plays songs, players mark the s
 2. **Players** open the link (or type the party code) and enter their name. Each player gets a different card with 9 songs, a 2027 fortune and a lucky number.
 3. The host plays the songs in any order and taps each song on the host screen when it plays.
 4. Players tap a song on their card when they hear it. Players never see the host's list, so they have to know the song.
-5. Three in a row (row, column or diagonal) lights up the **BINGO!** button. All nine lights up **FULL HOUSE!**. The app only accepts a claim if those songs were really played, then announces the winner on every screen.
+5. There are three prizes. Three in a row (row, column or diagonal) lights up **LINE!**. All four corner squares light up **CORNERS!**. All nine light up **FULL HOUSE!**. The app only accepts a claim if those songs were really played, then announces the winner on every screen.
 
 The host can start a new round at any time. Everyone gets a fresh card.
 

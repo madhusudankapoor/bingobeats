@@ -15,6 +15,8 @@ const MAX_PLAYERS = 200;
 const MAX_SONGS = 80;
 const SQUARES = 9;
 const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const CORNERS = [0, 2, 6, 8];
+const PRIZES = ['line', 'corners', 'full'];
 
 const DEFAULT_SONGS = JSON.parse(fs.readFileSync(path.join(ROOT, 'songs.json'), 'utf8'));
 const FORTUNES = JSON.parse(fs.readFileSync(path.join(ROOT, 'fortunes.json'), 'utf8'));
@@ -106,9 +108,10 @@ function playerLines(g, p) {
   // squares that are both marked by the player and really played by the host
   const good = p.card.map((s, i) => p.marks[i] && g.played[s] != null);
   const line = LINES.some((l) => l.every((i) => good[i]));
+  const corners = CORNERS.every((i) => good[i]);
   const full = good.every(Boolean);
   const wrong = p.marks.filter((m, i) => m && g.played[p.card[i]] == null).length;
-  return { line, full, wrong };
+  return { line, corners, full, wrong };
 }
 
 function publicWinners(g) {
@@ -138,7 +141,9 @@ function stateFor(g, who) {
         name: p.name, lucky: p.lucky, marks: p.marks.filter(Boolean).length,
         hits: could.filter(Boolean).length,
         lineReady: LINES.some((l) => l.every((i) => could[i])),
+        cornersReady: CORNERS.every((i) => could[i]),
         wonLine: g.winners.some((w) => w.pid === p.id && w.type === 'line'),
+        wonCorners: g.winners.some((w) => w.pid === p.id && w.type === 'corners'),
         wonFull: g.winners.some((w) => w.pid === p.id && w.type === 'full'),
         claimable: st.line,
       };
@@ -151,6 +156,7 @@ function stateFor(g, who) {
       card: p.card.map((s) => g.songs[s]),
       marks: p.marks,
       wonLine: g.winners.some((w) => w.pid === p.id && w.type === 'line'),
+      wonCorners: g.winners.some((w) => w.pid === p.id && w.type === 'corners'),
       wonFull: g.winners.some((w) => w.pid === p.id && w.type === 'full'),
     };
   }
@@ -270,14 +276,15 @@ async function handle(req, res) {
   if (action === 'claim') {
     const pl = g.players[body.playerId];
     if (!pl) return fail(res, 410, 'Your card is not in this game any more. Join again.');
-    const type = body.type === 'full' ? 'full' : 'line';
+    const type = PRIZES.includes(body.type) ? body.type : 'line';
     if (g.winners.some((w) => w.pid === pl.id && w.type === type)) return send(res, 200, { ok: true, already: true });
     const st = playerLines(g, pl);
-    const ok = type === 'full' ? st.full : st.line;
+    const ok = st[type];
     if (!ok) {
+      const need = { line: 'You need 3 marked songs in a row.', corners: 'Mark all 4 corner songs first.', full: 'Mark all 9 songs first.' }[type];
       const msg = st.wrong
         ? `Not yet! ${st.wrong} of your marked songs ${st.wrong === 1 ? 'has' : 'have'} not been played.`
-        : (type === 'full' ? 'Not yet! Mark all 9 songs first.' : 'Not yet! You need 3 marked songs in a row.');
+        : 'Not yet! ' + need;
       return send(res, 200, { ok: false, message: msg });
     }
     const playedCount = g.played.filter((x) => x != null).length;
