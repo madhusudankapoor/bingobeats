@@ -188,6 +188,7 @@
         <div style="flex:1;min-width:200px">
           <div class="muted">Players open this link, or scan the QR code:</div>
           <div class="link" id="hLink"></div>
+          <div class="muted" id="hTip" style="margin-top:6px"></div>
           <div class="row" style="margin-top:8px">
             <button class="btn small" id="copyLink">Copy link</button>
             <button class="btn small ghost" id="shareLink">Share</button>
@@ -430,15 +431,8 @@
     store.set('last', { code, role: 'host' });
     history.replaceState(null, '', '/?host=' + code);
     show('vHost'); $('hCode').textContent = code;
-    const link = location.origin + '/?code=' + code;
-    $('hLink').textContent = link;
-    const q = $('qr'); q.textContent = '';
-    let tries = 0;
-    (function draw() {
-      if (window.QRCode) { q.textContent = ''; new QRCode(q, { text: link, width: 232, height: 232, correctLevel: QRCode.CorrectLevel.M }); q.classList.remove('hide'); }
-      else if (++tries < 12) setTimeout(draw, 500);
-      else q.classList.add('hide');
-    })();
+    setShare(location.origin, code);
+    usePublicUrl(code);
     const pl = store.get('playlist:' + code);
     $('plBtn').classList.toggle('hide', !pl); if (pl) $('plBtn').href = pl;
     poll(); S.timer = setInterval(poll, 2000);
@@ -493,6 +487,39 @@
     renderHost(st);
     try { await api('/api/games/' + S.code + '/play', { hostKey: S.hostKey, index: i, on }); poll(); }
     catch (e) { toast(e.message, true); }
+  }
+
+  // ---------- share link ----------
+  // The link and QR code start with the address this page was opened on. If the
+  // party domain (for example bingobeats.live) answers, they switch to it.
+  function setShare(base, code) {
+    const link = base + '/?code=' + code;
+    if ($('hLink').textContent === link) return;
+    $('hLink').textContent = link;
+    const host = base.replace(/^https?:\/\//, '');
+    $('hTip').textContent = 'Or open ' + host + ' and type the code ' + code + '.';
+    const q = $('qr'); let tries = 0;
+    (function draw() {
+      if ($('hLink').textContent !== link) return;
+      if (window.QRCode) { q.textContent = ''; new QRCode(q, { text: link, width: 232, height: 232, correctLevel: QRCode.CorrectLevel.M }); q.classList.remove('hide'); }
+      else if (++tries < 12) setTimeout(draw, 500);
+      else q.classList.add('hide');
+    })();
+  }
+  let publicTimer = null;
+  async function usePublicUrl(code) {
+    clearTimeout(publicTimer);
+    if (S.code !== code || !S.hostKey) return;
+    try {
+      if (!S.publicUrl) S.publicUrl = (await api('/api/defaults')).publicUrl || '';
+      const pub = S.publicUrl;
+      if (!/^https?:\/\//.test(pub) || pub === location.origin) return;
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+      const r = await fetch(pub + '/healthz', { cache: 'no-store', signal: ctl.signal }); clearTimeout(t);
+      const j = await r.json();
+      if (r.ok && j && j.app === 'bingobeats') { if (S.code === code) setShare(pub, code); return; }
+    } catch (e) { /* not reachable yet */ }
+    publicTimer = setTimeout(() => usePublicUrl(code), 30000);
   }
 
   // ---------- polling ----------

@@ -8,6 +8,8 @@ const path = require('path');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
+// The address shown to players on the host screen. The host page only uses it once it answers.
+const PUBLIC_URL = (process.env.PUBLIC_URL || 'https://bingobeats.live').replace(/\/+$/, '');
 const ROOT = __dirname;
 const STATE_FILE = path.join(require('os').tmpdir(), 'bingobeats-state.json');
 const GAME_TTL_MS = 36 * 60 * 60 * 1000; // games are forgotten after 36 hours
@@ -209,8 +211,8 @@ async function handle(req, res) {
       send(res, 200, buf, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
     });
   }
-  if (req.method === 'GET' && p === '/healthz') return send(res, 200, { ok: true, games: games.size });
-  if (req.method === 'GET' && p === '/api/defaults') return send(res, 200, { songs: DEFAULT_SONGS });
+  if (req.method === 'GET' && p === '/healthz') return send(res, 200, { ok: true, app: 'bingobeats', games: games.size }, { 'Access-Control-Allow-Origin': '*' });
+  if (req.method === 'GET' && p === '/api/defaults') return send(res, 200, { songs: DEFAULT_SONGS, publicUrl: PUBLIC_URL });
 
   // create a game
   if (req.method === 'POST' && p === '/api/games') {
