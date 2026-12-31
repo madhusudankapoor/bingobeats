@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>BingoBeats</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --ink: #111111; --ink2: #1c1c1c; --gold: #F2CB57; --gold-d: #A87B0A; --cream: #FFF6D6;
+    --paper: #fffdf7; --line: #e7dfc8; --muted: #6b6455; --red: #b3261e; --green: #1d7a46;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--ink); color: var(--ink); min-height: 100vh; -webkit-text-size-adjust: 100%;
+  }
+  button, input, textarea { font: inherit; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 14px 14px 40px; }
+  .hero { color: #fff; text-align: center; padding: 26px 10px 18px; position: relative; overflow: hidden; }
+  .hero .ny { color: var(--gold); letter-spacing: .28em; font-size: 12px; font-weight: 700; }
+  .hero h1 { margin: 6px 0 4px; font-size: 40px; letter-spacing: .02em; font-weight: 900; }
+  .hero h1 span { color: var(--gold); }
+  .hero p { margin: 0; color: #d9d2bd; font-size: 15px; }
+  .card { background: var(--paper); border-radius: 16px; padding: 18px; margin: 14px 0; box-shadow: 0 2px 0 rgba(255,255,255,.06); }
+  .card h2 { margin: 0 0 10px; font-size: 19px; }
+  .card h3 { margin: 16px 0 8px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-d); }
+  label { display: block; font-size: 13px; font-weight: 700; margin: 12px 0 5px; color: var(--muted); }
+  input[type=text], textarea {
+    width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 12px 13px; font-size: 17px;
+    background: #fff; color: var(--ink); outline: none;
+  }
+  input[type=text]:focus, textarea:focus { border-color: var(--gold-d); }
+  #codeIn { text-transform: uppercase; letter-spacing: .4em; font-weight: 900; font-size: 26px; text-align: center; }
+  textarea { min-height: 220px; font-size: 14px; line-height: 1.5; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; cursor: pointer;
+    border-radius: 12px; padding: 13px 18px; font-weight: 800; font-size: 16px; background: var(--ink); color: #fff;
+    width: 100%; margin-top: 14px; touch-action: manipulation;
+  }
+  .btn.gold { background: var(--gold); color: var(--ink); }
+  .btn.ghost { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
+  .btn.small { width: auto; padding: 8px 12px; font-size: 13px; margin: 0; border-radius: 10px; }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+  .row > * { flex: 1; }
+  .err { color: var(--red); font-weight: 700; font-size: 14px; min-height: 20px; margin-top: 10px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .hide { display: none !important; }
+
+  /* top bar inside a game */
+  .bar { background: var(--ink); color: #fff; border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; border: 1px solid #2a2a2a; }
+  .bar .t { flex: 1; min-width: 0; }
+  .bar .t small { color: var(--gold); letter-spacing: .2em; font-weight: 700; font-size: 10px; display: block; }
+  .bar .t b { font-size: 20px; font-weight: 900; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { background: var(--gold); color: var(--ink); border-radius: 10px; padding: 6px 12px; text-align: center; font-weight: 900; }
+  .badge small { display: block; font-size: 9px; letter-spacing: .18em; font-weight: 800; }
+  .badge span { font-size: 22px; letter-spacing: .12em; }
+
+  /* bingo card */
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .sq {
+    position: relative; aspect-ratio: 1 / 0.92; border: 2px solid var(--ink); border-radius: 14px; background: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    padding: 8px 6px; cursor: pointer; min-width: 0; color: var(--ink); font: inherit; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+    transition: transform .08s ease, background .15s ease;
+  }
+  .sq:active { transform: scale(.97); }
+  .sq b { font-size: clamp(12px, 3.5vw, 17px); line-height: 1.15; font-weight: 800; overflow-wrap: anywhere; }
+  .sq i { font-style: normal; font-size: clamp(9.5px, 2.5vw, 12px); color: var(--muted); margin-top: 5px; line-height: 1.2; }
+  .sq.on { background: var(--gold); border-color: var(--ink); }
+  .sq.on i { color: #4a3b06; }
+  .sq.on::after {
+    content: "\2605"; position: absolute; top: 3px; right: 7px; font-size: 18px; color: var(--ink);
+  }
+  .sq.win { box-shadow: 0 0 0 4px var(--green) inset; }
+  .fortune { background: var(--cream); border: 2px solid var(--gold-d); border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+  .fortune .f { flex: 1; }
+  .fortune small { display: block; font-size: 10px; letter-spacing: .16em; font-weight: 800; color: var(--gold-d); }
+  .fortune .f b { font-size: 15px; }
+  .fortune .n { text-align: center; border-left: 2px dashed var(--gold-d); padding-left: 12px; }
+  .fortune .n b { font-size: 28px; font-weight: 900; display: block; line-height: 1; margin-top: 3px; }
+  .stat { display: flex; gap: 8px; margin-top: 12px; }
+  .stat div { flex: 1; background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 8px; text-align: center; }
+  .stat b { display: block; font-size: 22px; font-weight: 900; }
+  .stat small { font-size: 10px; letter-spacing: .12em; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+  .winners { margin-top: 4px; }
+  .w { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .w:last-child { border-bottom: 0; }
+  .tag { font-size: 10px; font-weight: 900; letter-spacing: .1em; padding: 4px 8px; border-radius: 999px; background: var(--ink); color: var(--gold); white-space: nowrap; }
+  .tag.full { background: var(--gold); color: var(--ink); }
+  .tag.ok { background: var(--green); color: #fff; }
+
+  /* host */
+  .share { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .bigcode { font-size: 54px; font-weight: 900; letter-spacing: .16em; line-height: 1; }
+  #qr { background: #fff; padding: 8px; border-radius: 12px; border: 2px solid var(--line); width: 136px; height: 136px; display: flex; align-items: center; justify-content: center; }
+  #qr img, #qr canvas { width: 116px !important; height: 116px !important; }
+  .link { font-size: 13px; word-break: break-all; background: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+  .song { display: flex; align-items: center; gap: 10px; padding: 10px 10px; border: 2px solid var(--line); border-radius: 12px; margin-bottom: 7px; background: #fff; cursor: pointer; touch-action: manipulation; }
+  .song .chk { width: 30px; height: 30px; border-radius: 50%; border: 2px dashed var(--ink); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; flex: none; }
+  .song .s { flex: 1; min-width: 0; }
+  .song .s b { display: block; font-size: 15px; }
+  .song .s i { font-style: normal; font-size: 12px; color: var(--muted); }
+  .song a { font-size: 12px; font-weight: 800; color: var(--ink); text-decoration: none; border: 2px solid var(--ink); border-radius: 9px; padding: 5px 8px; flex: none; }
+  .song.played { background: var(--gold); border-color: var(--ink); }
+  .song.played .chk { border-style: solid; background: var(--ink); color: var(--gold); }
+  .song.played .s i { color: #4a3b06; }
+  .pl { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .pl:last-child { border-bottom: 0; }
+  .pl .nm { flex: 1; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pl .x { border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; padding: 2px 6px; }
+
+  /* toast + confetti */
+  #toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(140%); background: var(--gold); color: var(--ink);
+    font-weight: 800; padding: 13px 18px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.45); transition: transform .25s ease;
+    max-width: 92vw; text-align: center; z-index: 30; border: 2px solid var(--ink);
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  #toast.bad { background: #fff; color: var(--red); }
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 20; }
+  .foot { text-align: center; color: #8d8672; font-size: 12px; margin-top: 18px; }
+  .foot a { color: var(--gold); }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+
+  <!-- ============ HOME ============ -->
+  <section id="vHome">
+    <div class="hero">
+      <div class="ny">HAPPY NEW YEAR 2027</div>
+      <h1>Bingo<span>Beats</span></h1>
+      <p>Hear it. Mark it. Shout BINGO!</p>
+    </div>
+    <div class="card">
+      <h2>Join a game</h2>
+      <label for="codeIn">Party code</label>
+      <input id="codeIn" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD">
+      <label for="nameIn">Your name</label>
+      <input id="nameIn" type="text" maxlength="24" autocomplete="given-name" placeholder="Your name">
+      <button class="btn gold" id="joinBtn">Get my card</button>
+      <div class="err" id="joinErr" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <h2>Hosting the party?</h2>
+      <p class="muted" style="margin:0">Create a game, share the party code, and tap each song as you play it.</p>
+      <button class="btn" id="goHost">Host a game</button>
+      <div id="resume"></div>
+    </div>
+  </section>
+
+  <!-- ============ HOST SETUP ============ -->
+  <section id="vSetup" class="hide">
+    <div class="hero"><div class="ny">HOST</div><h1>Bingo<span>Beats</span></h1><p>Set up your game</p></div>
+    <div class="card">
+      <label for="titleIn">Game name</label>
+      <input id="titleIn" type="text" maxlength="50" value="New Year 2027 Music Bingo">
+      <label for="songsIn">Songs, one per line: Title - Artist</label>
+      <textarea id="songsIn" spellcheck="false"></textarea>
+      <div class="muted" id="songCount"></div>
+      <label for="plIn">Playlist link (optional, only you see it)</label>
+      <input id="plIn" type="text" placeholder="https://youtube.com/playlist?list=...">
+      <button class="btn gold" id="createBtn">Create game</button>
+      <button class="btn ghost" id="backHome">Back</button>
+      <div class="err" id="setupErr" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ============ HOST ============ -->
+  <section id="vHost" class="hide">
+    <div class="bar">
+      <div class="t"><small>HOST SCREEN</small><b id="hTitle">Music Bingo</b></div>
+      <div class="badge"><small>PARTY CODE</small><span id="hCode">----</span></div>
+    </div>
+    <div class="card">
+      <div class="share">
+        <div id="qr"></div>
+        <div style="flex:1;min-width:200px">
+          <div class="muted">Players open this link, or scan the QR code:</div>
+          <div class="link" id="hLink"></div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn small" id="copyLink">Copy link</button>
+            <button class="btn small ghost" id="shareLink">Share</button>
+            <a class="btn small ghost hide" id="plBtn" target="_blank" rel="noopener" style="text-decoration:none">Open playlist</a>
+          </div>
+        </div>
+      </div>
+      <div class="stat">
+        <div><b id="hPlayers">0</b><small>Players</small></div>
+        <div><b id="hPlayed">0</b><small>Songs played</small></div>
+        <div><b id="hRound">1</b><small>Round</small></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Winners</h2>
+      <div class="winners" id="hWinners"><div class="muted">No winner yet. Verified wins show up here in order.</div></div>
+    </div>
+    <div class="card">
+      <h2>Songs</h2>
+      <p class="muted" style="margin:0 0 10px">Tap a song when you play it. Players do not see this list, they have to know the song.</p>
+      <div id="hSongs"></div>
+    </div>
+    <div class="card">
+      <h2>Players</h2>
+      <div id="hPlayersList"><div class="muted">Nobody has joined yet.</div></div>
+      <button class="btn ghost" id="newRound">Start a new round (new cards for everyone)</button>
+      <button class="btn ghost" id="leaveHost">Leave host screen</button>
+    </div>
+  </section>
+
+  <!-- ============ PLAYER ============ -->
+  <section id="vPlay" class="hide">
+    <div class="bar">
+      <div class="t"><small id="pTitle">MUSIC BINGO</small><b id="pName">Player</b></div>
+      <div class="badge"><small>PARTY CODE</small><span id="pCode">----</span></div>
+    </div>
+    <div class="card" style="padding:14px">
+      <div class="muted" style="text-align:center">Tap a song when you hear it. 3 in a row is a BINGO.</div>
+      <div class="grid" id="pGrid"></div>
+      <div class="row">
+        <button class="btn gold" id="claimLine" disabled>BINGO!</button>
+        <button class="btn" id="claimFull" disabled>FULL HOUSE!</button>
+      </div>
+      <div class="fortune">
+        <div class="f"><small>YOUR 2027 FORTUNE</small><b id="pFortune"></b></div>
+        <div class="n"><small>LUCKY NUMBER</small><b id="pLucky"></b></div>
+      </div>
+      <div class="stat">
+        <div><b id="pPlayed">0</b><small>Songs played</small></div>
+        <div><b id="pPlayers">0</b><small>Players</small></div>
+        <div><b id="pRound">1</b><small>Round</small></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Winners</h2>
+      <div class="winners" id="pWinners"><div class="muted">No winner yet. It could be you.</div></div>
+      <button class="btn ghost" id="leavePlay">Leave game</button>
+    </div>
+  </section>
+
+  <div class="foot">BingoBeats &middot; made for a great 2027</div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem('bb:' + k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem('bb:' + k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem('bb:' + k); } catch (e) {} },
+  };
+  let S = { view: 'home', code: null, hostKey: null, playerId: null, state: null, timer: null, seenWinners: 0, round: 0, busy: false };
+
+  // ---------- api ----------
+  async function api(path, body) {
+    const opt = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+    const r = await fetch(path, opt);
+    let j = {};
+    try { j = await r.json(); } catch (e) {}
+    if (!r.ok) { const err = new Error(j.error || 'Something went wrong. Try again.'); err.status = r.status; throw err; }
+    return j;
+  }
+
+  // ---------- ui helpers ----------
+  function show(view) {
+    S.view = view;
+    for (const v of ['vHome', 'vSetup', 'vHost', 'vPlay']) $(v).classList.toggle('hide', v !== view);
+    window.scrollTo(0, 0);
+  }
+  let toastT;
+  function toast(msg, bad) {
+    const t = $('toast'); t.textContent = msg; t.classList.toggle('bad', !!bad); t.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), bad ? 4200 : 3600);
+  }
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function confetti() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = $('confetti'), x = c.getContext('2d');
+    c.width = innerWidth; c.height = innerHeight;
+    const cols = ['#F2CB57', '#ffffff', '#D9A520', '#ff6b6b', '#6bcBff'];
+    const ps = Array.from({ length: 140 }, () => ({
+      x: Math.random() * c.width, y: -20 - Math.random() * c.height * .5, r: 4 + Math.random() * 6,
+      vx: -2 + Math.random() * 4, vy: 3 + Math.random() * 5, a: Math.random() * 6, col: cols[Math.floor(Math.random() * cols.length)],
+    }));
+    let frames = 0;
+    (function tick() {
+      x.clearRect(0, 0, c.width, c.height);
+      for (const p of ps) {
+        p.x += p.vx; p.y += p.vy; p.a += .2;
+        x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.col; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore();
+      }
+      if (++frames < 170) requestAnimationFrame(tick); else x.clearRect(0, 0, c.width, c.height);
+    })();
+  }
+
+  function renderWinners(box, winners, emptyText) {
+    box.textContent = '';
+    if (!winners.length) { box.appendChild(el('div', 'muted', emptyText)); return; }
+    winners.forEach((w, i) => {
+      const row = el('div', 'w');
+      row.appendChild(el('span', 'tag' + (w.type === 'full' ? ' full' : ''), w.type === 'full' ? 'FULL HOUSE' : 'LINE'));
+      const nm = el('b', null, w.name); nm.style.flex = '1'; row.appendChild(nm);
+      row.appendChild(el('span', 'muted', 'after song ' + w.songNo + ' \u00b7 lucky ' + w.lucky));
+      box.appendChild(row);
+    });
+  }
+
+  function announce(st) {
+    if (st.round !== S.round) { S.round = st.round; S.seenWinners = st.winners.length; return; }
+    if (st.winners.length > S.seenWinners) {
+      const w = st.winners[st.winners.length - 1];
+      toast('\uD83C\uDF89 ' + w.name + (w.type === 'full' ? ' got a FULL HOUSE!' : ' got a BINGO!'));
+      confetti();
+    }
+    S.seenWinners = st.winners.length;
+  }
+
+  // ---------- home / join ----------
+  function parseSongs(text) {
+    return text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+      const k = l.indexOf(' - ');
+      return k > 0 ? { title: l.slice(0, k).trim(), artist: l.slice(k + 3).trim() } : { title: l, artist: '' };
+    });
+  }
+  function updateSongCount() {
+    const n = parseSongs($('songsIn').value).length;
+    $('songCount').textContent = n + ' songs. Each player gets 9 of them. 20 to 30 songs makes a good game.';
+  }
+
+  async function join() {
+    const code = $('codeIn').value.trim().toUpperCase();
+    const name = $('nameIn').value.trim();
+    $('joinErr').textContent = '';
+    if (!/^[A-Z]{4}$/.test(code)) { $('joinErr').textContent = 'Type the 4-letter party code.'; return; }
+    if (!name) { $('joinErr').textContent = 'Please type your name.'; return; }
+    $('joinBtn').disabled = true;
+    try {
+      const saved = store.get('player:' + code);
+      if (saved) {
+        try { await api('/api/games/' + code + '/state?player=' + encodeURIComponent(saved)); return startPlayer(code, saved); } catch (e) { store.del('player:' + code); }
+      }
+      const j = await api('/api/games/' + code + '/join', { name });
+      store.set('player:' + code, j.playerId); store.set('name', name);
+      startPlayer(code, j.playerId);
+    } catch (e) { $('joinErr').textContent = e.message; }
+    finally { $('joinBtn').disabled = false; }
+  }
+
+  // ---------- player ----------
+  function startPlayer(code, playerId) {
+    stop();
+    S.code = code; S.playerId = playerId; S.hostKey = null; S.state = null; S.round = 0; S.seenWinners = 0;
+    store.set('last', { code, role: 'player' });
+    history.replaceState(null, '', '/?code=' + code);
+    show('vPlay'); $('pCode').textContent = code;
+    poll(); S.timer = setInterval(poll, 2000);
+  }
+
+  function renderPlayer(st) {
+    const me = st.me;
+    $('pTitle').textContent = (st.title || 'Music Bingo').toUpperCase();
+    $('pName').textContent = me.name;
+    $('pFortune').textContent = me.fortune; $('pLucky').textContent = me.lucky;
+    $('pPlayed').textContent = st.playedCount; $('pPlayers').textContent = st.playerCount; $('pRound').textContent = st.round;
+    const grid = $('pGrid');
+    const key = me.card.map((s) => s.title).join('|');
+    if (grid.dataset.key !== key) {
+      grid.textContent = ''; grid.dataset.key = key;
+      me.card.forEach((s, i) => {
+        const b = el('button', 'sq'); b.type = 'button'; b.dataset.i = i;
+        b.appendChild(el('b', null, s.title)); if (s.artist) b.appendChild(el('i', null, s.artist));
+        b.addEventListener('click', () => toggleMark(i));
+        grid.appendChild(b);
+      });
+    }
+    const marks = S.localMarks && S.localMarksAt > Date.now() - 2500 ? S.localMarks : me.marks;
+    [...grid.children].forEach((b, i) => { b.classList.toggle('on', !!marks[i]); b.setAttribute('aria-pressed', marks[i] ? 'true' : 'false'); });
+    const hasLine = LINES.some((l) => l.every((i) => marks[i]));
+    const hasFull = marks.every(Boolean);
+    $('claimLine').disabled = !hasLine || me.wonLine;
+    $('claimLine').textContent = me.wonLine ? 'BINGO claimed \u2713' : 'BINGO!';
+    $('claimFull').disabled = !hasFull || me.wonFull;
+    $('claimFull').textContent = me.wonFull ? 'FULL HOUSE claimed \u2713' : 'FULL HOUSE!';
+    renderWinners($('pWinners'), st.winners, 'No winner yet. It could be you.');
+  }
+
+  async function toggleMark(i) {
+    const st = S.state; if (!st || !st.me) return;
+    const marks = (S.localMarks && S.localMarksAt > Date.now() - 2500 ? S.localMarks : st.me.marks).slice();
+    marks[i] = !marks[i];
+    S.localMarks = marks; S.localMarksAt = Date.now(); st.me.marks = marks;
+    renderPlayer(st);
+    try { await api('/api/games/' + S.code + '/mark', { playerId: S.playerId, index: i, on: marks[i] }); }
+    catch (e) { toast(e.message, true); }
+  }
+
+  async function claim(type) {
+    try {
+      const r = await api('/api/games/' + S.code + '/claim', { playerId: S.playerId, type });
+      if (r.ok) { if (!r.already) { confetti(); toast(type === 'full' ? 'FULL HOUSE! You did it!' : 'BINGO! You got a line!'); } poll(); }
+      else toast(r.message, true);
+    } catch (e) { toast(e.message, true); }
+  }
+
+  // ---------- host ----------
+  function startHost(code, hostKey) {
+    stop();
+    S.code = code; S.hostKey = hostKey; S.playerId = null; S.state = null; S.round = 0; S.seenWinners = 0;
+    store.set('last', { code, role: 'host' });
+    history.replaceState(null, '', '/?host=' + code);
+    show('vHost'); $('hCode').textContent = code;
+    const link = location.origin + '/?code=' + code;
+    $('hLink').textContent = link;
+    const q = $('qr'); q.textContent = '';
+    let tries = 0;
+    (function draw() {
+      if (window.QRCode) { q.textContent = ''; new QRCode(q, { text: link, width: 232, height: 232, correctLevel: QRCode.CorrectLevel.M }); q.classList.remove('hide'); }
+      else if (++tries < 12) setTimeout(draw, 500);
+      else q.classList.add('hide');
+    })();
+    const pl = store.get('playlist:' + code);
+    $('plBtn').classList.toggle('hide', !pl); if (pl) $('plBtn').href = pl;
+    poll(); S.timer = setInterval(poll, 2000);
+  }
+
+  function renderHost(st) {
+    $('hTitle').textContent = st.title;
+    $('hPlayers').textContent = st.playerCount; $('hPlayed').textContent = st.playedCount + ' / ' + st.songCount; $('hRound').textContent = st.round;
+    renderWinners($('hWinners'), st.winners, 'No winner yet. Verified wins show up here in order.');
+    const box = $('hSongs');
+    if (box.children.length !== st.songs.length) {
+      box.textContent = '';
+      st.songs.forEach((s, i) => {
+        const row = el('div', 'song'); row.setAttribute('role', 'button'); row.tabIndex = 0;
+        row.appendChild(el('div', 'chk', ''));
+        const mid = el('div', 's'); mid.appendChild(el('b', null, s.title)); mid.appendChild(el('i', null, s.artist)); row.appendChild(mid);
+        const a = el('a', null, '\u25B6 YouTube'); a.target = '_blank'; a.rel = 'noopener';
+        a.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(s.title + ' ' + s.artist);
+        a.addEventListener('click', (e) => e.stopPropagation()); row.appendChild(a);
+        const go = () => playSong(i);
+        row.addEventListener('click', go);
+        row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+        box.appendChild(row);
+      });
+    }
+    st.songs.forEach((s, i) => {
+      const row = box.children[i];
+      row.classList.toggle('played', s.played); row.setAttribute('aria-pressed', s.played ? 'true' : 'false');
+      row.firstChild.textContent = s.played ? s.order : '';
+    });
+    const pbox = $('hPlayersList'); pbox.textContent = '';
+    if (!st.players.length) pbox.appendChild(el('div', 'muted', 'Nobody has joined yet.'));
+    st.players.forEach((p) => {
+      const row = el('div', 'pl');
+      row.appendChild(el('span', 'nm', p.name));
+      if (p.wonFull) row.appendChild(el('span', 'tag full', 'FULL HOUSE'));
+      else if (p.wonLine) row.appendChild(el('span', 'tag ok', 'LINE WON'));
+      else if (p.lineReady) row.appendChild(el('span', 'tag', 'HAS A LINE'));
+      row.appendChild(el('span', 'muted', p.hits + '/9 played \u00b7 lucky ' + p.lucky));
+      const x = el('button', 'x', '\u2715'); x.type = 'button'; x.title = 'Remove player'; x.setAttribute('aria-label', 'Remove ' + p.name);
+      x.addEventListener('click', async () => { if (x.dataset.sure) { await api('/api/games/' + S.code + '/kick', { hostKey: S.hostKey, name: p.name }); poll(); } else { x.dataset.sure = '1'; x.textContent = 'Remove?'; } });
+      row.appendChild(x); pbox.appendChild(row);
+    });
+  }
+
+  async function playSong(i) {
+    const st = S.state; if (!st || !st.songs) return;
+    const on = !st.songs[i].played;
+    st.songs[i].played = on; if (!on) st.songs[i].order = null;
+    renderHost(st);
+    try { await api('/api/games/' + S.code + '/play', { hostKey: S.hostKey, index: i, on }); poll(); }
+    catch (e) { toast(e.message, true); }
+  }
+
+  // ---------- polling ----------
+  async function poll() {
+    if (!S.code || S.busy) return;
+    S.busy = true;
+    try {
+      const q = S.hostKey ? 'host=' + encodeURIComponent(S.hostKey) : 'player=' + encodeURIComponent(S.playerId);
+      const st = await api('/api/games/' + S.code + '/state?' + q);
+      S.state = st; announce(st);
+      if (st.role === 'host') renderHost(st); else if (st.role === 'player') renderPlayer(st);
+    } catch (e) {
+      if (e.status === 404 || e.status === 410 || e.status === 403) {
+        const code = S.code; const wasHost = !!S.hostKey;
+        stop(); store.del(wasHost ? 'host:' + code : 'player:' + code); store.del('last');
+        history.replaceState(null, '', '/'); show('vHome'); $('codeIn').value = wasHost ? '' : code;
+        $('joinErr').textContent = e.status === 404 ? 'That game has ended. Ask your host for a new party code.' : e.message;
+      }
+    } finally { S.busy = false; }
+  }
+  function stop() { clearInterval(S.timer); S.timer = null; S.code = null; }
+
+  // ---------- wire up ----------
+  $('joinBtn').addEventListener('click', join);
+  $('nameIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+  $('codeIn').addEventListener('input', () => { $('codeIn').value = $('codeIn').value.toUpperCase().replace(/[^A-Z]/g, ''); });
+  $('goHost').addEventListener('click', async () => {
+    show('vSetup');
+    if (!$('songsIn').value) {
+      try { const d = await api('/api/defaults'); $('songsIn').value = d.songs.map((s) => s.title + (s.artist ? ' - ' + s.artist : '')).join('\n'); } catch (e) {}
+      updateSongCount();
+    }
+  });
+  $('songsIn').addEventListener('input', updateSongCount);
+  $('backHome').addEventListener('click', () => show('vHome'));
+  $('createBtn').addEventListener('click', async () => {
+    $('setupErr').textContent = ''; $('createBtn').disabled = true;
+    try {
+      const songs = parseSongs($('songsIn').value);
+      const j = await api('/api/games', { title: $('titleIn').value, songs });
+      store.set('host:' + j.code, j.hostKey);
+      const pl = $('plIn').value.trim(); if (/^https:\/\//i.test(pl)) store.set('playlist:' + j.code, pl);
+      startHost(j.code, j.hostKey);
+    } catch (e) { $('setupErr').textContent = e.message; }
+    finally { $('createBtn').disabled = false; }
+  });
+  $('claimLine').addEventListener('click', () => claim('line'));
+  $('claimFull').addEventListener('click', () => claim('full'));
+  $('copyLink').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('hLink').textContent); toast('Link copied'); } catch (e) { toast('Copy the link shown above', true); }
+  });
+  $('shareLink').addEventListener('click', async () => {
+    const text = 'Join our Music Bingo! Party code: ' + S.code;
+    if (navigator.share) { try { await navigator.share({ title: 'BingoBeats', text, url: $('hLink').textContent }); } catch (e) {} }
+    else { try { await navigator.clipboard.writeText(text + ' ' + $('hLink').textContent); toast('Invite copied'); } catch (e) {} }
+  });
+  let roundSure = 0;
+  $('newRound').addEventListener('click', async () => {
+    if (Date.now() - roundSure > 4000) { roundSure = Date.now(); $('newRound').textContent = 'Tap again to confirm: this clears the round'; setTimeout(() => { $('newRound').textContent = 'Start a new round (new cards for everyone)'; }, 4000); return; }
+    roundSure = 0; $('newRound').textContent = 'Start a new round (new cards for everyone)';
+    try { await api('/api/games/' + S.code + '/round', { hostKey: S.hostKey }); toast('New round started'); poll(); } catch (e) { toast(e.message, true); }
+  });
+  $('leaveHost').addEventListener('click', () => { stop(); store.del('last'); history.replaceState(null, '', '/'); show('vHome'); resumeLinks(); });
+  $('leavePlay').addEventListener('click', () => { stop(); store.del('last'); history.replaceState(null, '', '/'); show('vHome'); resumeLinks(); });
+
+  function resumeLinks() {
+    const box = $('resume'); box.textContent = '';
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf('bb:host:') === 0) {
+          const code = k.slice(8);
+          const b = el('button', 'btn ghost', 'Back to my host screen (' + code + ')');
+          b.addEventListener('click', () => startHost(code, store.get('host:' + code)));
+          box.appendChild(b);
+        }
+      }
+    } catch (e) {}
+  }
+
+  // ---------- boot ----------
+  const params = new URLSearchParams(location.search);
+  const qCode = (params.get('code') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  const qHost = (params.get('host') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  $('nameIn').value = store.get('name') || '';
+  resumeLinks();
+  if (qHost && store.get('host:' + qHost)) startHost(qHost, store.get('host:' + qHost));
+  else if (qCode && store.get('player:' + qCode)) startPlayer(qCode, store.get('player:' + qCode));
+  else {
+    show('vHome');
+    if (qCode) { $('codeIn').value = qCode; $('nameIn').focus(); }
+    else {
+      const last = store.get('last');
+      if (last && last.role === 'host' && store.get('host:' + last.code)) startHost(last.code, store.get('host:' + last.code));
+      else if (last && last.role === 'player' && store.get('player:' + last.code)) startPlayer(last.code, store.get('player:' + last.code));
+    }
+  }
+})();
+</script>
+</body>
+</html>
